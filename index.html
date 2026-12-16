@@ -45,15 +45,30 @@
   .date { margin-left: auto; font-size: 13px; color: var(--sub); font-weight: 400; }
 
   /* タスク */
-  .tasks { display: flex; flex-direction: column; gap: 8px; }
-  .task { text-align: left; padding: 10px 12px; border-radius: 14px; background: var(--purple-soft);
-    border: 2px solid transparent; font-size: 14px; line-height: 1.4; }
-  .task.sel { border-color: var(--purple); background: var(--card); box-shadow: 0 0 0 3px rgba(139,127,214,.2); }
-  .task.done { opacity: .55; }
-  .task small { display: block; color: var(--sub); font-size: 11px; margin-top: 2px; }
-  .more { margin-top: 10px; width: 100%; padding: 8px; border-radius: 12px; color: var(--purple);
-    font-size: 13px; font-weight: 700; background: transparent; border: 1.5px dashed var(--purple); }
   .empty { color: var(--sub); font-size: 13px; }
+  .sec { border-top: 1px solid var(--line); }
+  .sec:first-child { border-top: none; }
+  .sech { display: flex; align-items: center; gap: 6px; width: 100%; padding: 11px 2px; font-size: 14px;
+    font-weight: 700; color: var(--purple); text-align: left; }
+  .sech .arw { width: 14px; color: var(--sub); font-size: 11px; }
+  .sech .cnt { margin-left: auto; color: var(--sub); font-weight: 400; font-size: 13px; }
+  .sec.inbox { background: var(--purple-soft); border-radius: 14px; padding: 0 10px 8px; margin-bottom: 8px; border-top: none; }
+  .sec.inbox + .sec { border-top: none; }
+  .row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 8px; border-radius: 12px;
+    text-align: left; font-size: 14px; line-height: 1.4; border: 2px solid transparent; }
+  .row .nm { flex: 1; min-width: 0; }
+  .row .du { flex: none; font-size: 12px; color: var(--sub); }
+  .row .du.over { color: #E0475B; font-weight: 700; }
+  .row.sel { border-color: var(--purple); background: var(--card); box-shadow: 0 0 0 3px rgba(139,127,214,.2); }
+  .row.done .nm { opacity: .55; }
+  .sec.inbox .row { background: var(--card); margin-top: 6px; }
+  .picker { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 4px 4px; }
+  .picker button { padding: 7px 10px; border-radius: 99px; background: var(--card); border: 1.5px solid var(--purple);
+    color: var(--purple); font-size: 12px; font-weight: 700; }
+  .later { display: block; margin: 8px auto 2px; padding: 6px 14px; border-radius: 99px; font-size: 12px;
+    color: var(--sub); text-decoration: underline; }
+  .undo { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 99px; font-size: 12px;
+    font-weight: 700; color: var(--purple); background: var(--purple-soft); }
 
   /* 時間軸 */
   .allday { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
@@ -96,15 +111,13 @@
 
 <div class="talk">
   <div class="face"><img id="face" src="img/orbit_normal.jpg" alt="Orbit"></div>
-  <div class="bubble"><span id="test" class="test hide">テスト中</span><div id="say">ちょっと待ってね...</div></div>
+  <div class="bubble"><span id="test" class="test hide">テスト中</span><div id="say">ちょっと待ってね...</div><button id="undoBtn" class="undo hide">戻す</button></div>
 </div>
 
 <div id="main" class="hide">
   <section class="card">
     <h2><span class="step">1</span>タスクを選ぶ</h2>
-    <div id="nextList" class="tasks"></div>
-    <button id="moreBtn" class="more">ほかの未完了タスクも見る</button>
-    <div id="otherList" class="tasks hide" style="margin-top:8px"></div>
+    <div id="taskList"></div>
   </section>
 
   <section class="card">
@@ -144,22 +157,26 @@
 </div>
 
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
+<script src="config.js"></script>
 <script>
-/* ===== 設定（公開しても困らない値だけ。合言葉は書かない） ===== */
-var LIFF_ID = '2013230889-IyK5r9Xs';          // LINE DevelopersのミニアプリのLIFF ID
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbzK0eQvgFapY3VBIzTbZbVkDdRVXCWYJvY-N_EFyhzKVYxqtAJ7T_D46U4ouEIlWqDB/exec';  // Apps ScriptのウェブアプリのURL
+/* LIFF_ID と GAS_URL は config.js に置く（このファイルを差し替えても消えないように） */
 
 /* ===== 画面の決まり ===== */
 var VIEW_START = 6 * 60, VIEW_END = 24 * 60, STEP = 15, SLOT_PX = 16;
 var MOCK = /[?&]mock=1/.test(location.search);
 
 var data = null, idToken = '', selTask = null, pick = null, tapState = 0, busy = false, placed = {};
+var INBOX = '📥Inbox';
+var ORDER = ['📍Pinned', '🔥NextAction', '⏰Remind', '💬Waiting', '🏁Project', '💭Wishlist'];
+var NONE = 'ステータスなし';
+var open = { '🔥NextAction': true }, inboxLater = false, pickerFor = null, lastMove = null;
 
 var $ = function (id) { return document.getElementById(id); };
 function hm(m) { return Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + (m % 60); }
 function md(ymd) { var a = ymd.split('-'); return Number(a[1]) + '/' + Number(a[2]); }
 
 function say(text, face) {
+  $('undoBtn').classList.add('hide');
   $('say').textContent = text;
   $('face').src = 'img/orbit_' + (face || 'normal') + '.jpg';
 }
@@ -206,22 +223,43 @@ function load() {
     $('main').classList.remove('hide');
     renderTasks();
     renderTimeline();
-    var hasNext = res.tasks.some(function (t) { return t.next; });
-    if (!res.gaps.length) say('明日は予定がパンパン...\n入れるところがない...どうする？', 'troubled');
-    else if (hasNext) say('明日の隙間は...あった！\nタスクを選んで、水色の空きをタップしてね！', 'notifying');
-    else say('明日やるタスクはまだないよ！\n「ほかの未完了タスク」から選んでもいいよ！', 'asking');
-    if (!hasNext) $('moreBtn').click();
+    if (inboxTasks().length) say('先にInboxを振り分けよう！\nタスクを押して、行き先を選んでね！', 'notifying');
+    else scheduleSay();
   }).catch(function () { showError(null); });
 }
 
 /* ===== タスク ===== */
-function taskButton(t) {
+function sectionOf(t) {
+  for (var i = 0; i < ORDER.length; i++) if (t.status.indexOf(ORDER[i]) >= 0) return ORDER[i];
+  if (t.status.indexOf(INBOX) >= 0) return INBOX;
+  return NONE;
+}
+function inboxTasks() { return data.tasks.filter(function (t) { return sectionOf(t) === INBOX; }); }
+function label(st) { return st === NONE ? NONE : st; }
+
+function scheduleSay() {
+  var hasNext = data.tasks.some(function (t) { return sectionOf(t) === '🔥NextAction'; });
+  if (!data.gaps.length) say('明日は予定がパンパン...\n入れるところがない...どうする？', 'troubled');
+  else if (hasNext) say('明日の隙間は...あった！\nタスクを選んで、水色の空きをタップしてね！', 'notifying');
+  else say('明日やるタスクはまだないよ！\nほかの見出しを開いて選んでもいいよ！', 'asking');
+}
+
+function dueText(t) {
+  if (!t.due) return { text: '期日なし', over: false };
+  return { text: '期日 ' + md(t.due), over: t.due < data.today };
+}
+
+function taskRow(t, inInbox) {
   var b = document.createElement('button');
-  b.className = 'task' + (selTask && selTask.id === t.id ? ' sel' : '') + (placed[t.id] ? ' done' : '');
-  b.textContent = (placed[t.id] ? '✓ ' : '') + t.name;
-  var sub = [t.biz.join('・'), t.imp.join(''), t.due ? '期日 ' + md(t.due) : ''].filter(Boolean).join('｜');
-  if (sub) { var s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
+  b.className = 'row' + (selTask && selTask.id === t.id ? ' sel' : '') + (placed[t.id] ? ' done' : '');
+  var n = document.createElement('span'); n.className = 'nm';
+  n.textContent = (placed[t.id] ? '✓ ' : '') + t.name;
+  var d = document.createElement('span'); var dt = dueText(t);
+  d.className = 'du' + (dt.over ? ' over' : ''); d.textContent = dt.text;
+  b.appendChild(n); b.appendChild(d);
   b.onclick = function () {
+    if (busy) return;
+    if (inInbox) { pickerFor = pickerFor === t.id ? null : t.id; renderTasks(); return; }
     selTask = t;
     renderTasks();
     if (pick) { pick.task = t; showPick(); }
@@ -230,20 +268,86 @@ function taskButton(t) {
   return b;
 }
 
-function renderTasks() {
-  var next = data.tasks.filter(function (t) { return t.next; });
-  var other = data.tasks.filter(function (t) { return !t.next; });
-  $('nextList').innerHTML = '';
-  if (next.length) next.forEach(function (t) { $('nextList').appendChild(taskButton(t)); });
-  else $('nextList').innerHTML = '<div class="empty">🔥NextActionのタスクはないよ</div>';
-  $('otherList').innerHTML = '';
-  other.forEach(function (t) { $('otherList').appendChild(taskButton(t)); });
-  $('moreBtn').classList.toggle('hide', !other.length);
+function picker(t) {
+  var w = document.createElement('div'); w.className = 'picker';
+  ORDER.forEach(function (st) {
+    var b = document.createElement('button');
+    b.textContent = st;
+    b.onclick = function () { moveTask(t, [st]); };
+    w.appendChild(b);
+  });
+  return w;
 }
 
-$('moreBtn').onclick = function () {
-  var open = $('otherList').classList.toggle('hide');
-  this.textContent = open ? 'ほかの未完了タスクも見る' : 'ほかの未完了タスクをしまう';
+function section(st, list, isInbox) {
+  var sec = document.createElement('div');
+  sec.className = 'sec' + (isInbox ? ' inbox' : '');
+  var isOpen = isInbox ? !inboxLater : !!open[st];
+  var h = document.createElement('button'); h.className = 'sech';
+  h.innerHTML = '<span class="arw">' + (isOpen ? '▼' : '▶') + '</span>';
+  var nm = document.createElement('span'); nm.textContent = isInbox ? st + ' を振り分ける' : label(st);
+  var c = document.createElement('span'); c.className = 'cnt'; c.textContent = list.length + '件';
+  h.appendChild(nm); h.appendChild(c);
+  h.onclick = function () {
+    if (isInbox) inboxLater = !inboxLater; else open[st] = !open[st];
+    renderTasks();
+  };
+  sec.appendChild(h);
+  if (isOpen) {
+    list.forEach(function (t) {
+      sec.appendChild(taskRow(t, isInbox));
+      if (isInbox && pickerFor === t.id) sec.appendChild(picker(t));
+    });
+    if (isInbox) {
+      var later = document.createElement('button'); later.className = 'later'; later.textContent = 'あとで';
+      later.onclick = function () { inboxLater = true; pickerFor = null; renderTasks(); scheduleSay(); };
+      sec.appendChild(later);
+    }
+  }
+  return sec;
+}
+
+function renderTasks() {
+  var box = $('taskList');
+  box.innerHTML = '';
+  var groups = {};
+  data.tasks.forEach(function (t) { var k = sectionOf(t); (groups[k] = groups[k] || []).push(t); });
+  if (groups[INBOX] && groups[INBOX].length) box.appendChild(section(INBOX, groups[INBOX], true));
+  ORDER.concat([NONE]).forEach(function (st) {
+    if (groups[st] && groups[st].length) box.appendChild(section(st, groups[st], false));
+  });
+  if (!data.tasks.length) box.innerHTML = '<div class="empty">未完了のタスクはないよ</div>';
+}
+
+function moveTask(t, statuses, isUndo) {
+  if (busy) return;
+  busy = true;
+  var prev = t.status.slice();
+  say(isUndo ? '戻してるよ...' : 'Notionを書き換えてるよ...', 'thinking');
+  call({ action: 'status', taskId: t.id, statuses: statuses })
+    .then(function (res) {
+      if (!res.ok) { showError(res); return; }
+      t.status = statuses.slice();
+      pickerFor = null;
+      if (selTask && selTask.id === t.id && sectionOf(t) === INBOX) selTask = null;
+      renderTasks();
+      if (isUndo) { say('「' + t.name + '」をInboxに戻したよ！', 'normal'); lastMove = null; return; }
+      lastMove = { t: t, prev: prev };
+      var left = inboxTasks().length;
+      say('「' + t.name + '」を ' + statuses[0] + ' にしたよ！' +
+        (left ? '\nInboxはあと' + left + '件！' : '\nInboxが空になった！ 次は明日の予定を組もう！'), left ? 'happy' : 'notifying');
+      $('undoBtn').classList.remove('hide');
+      if (!left) inboxLater = true;
+      if (statuses[0] === '🔥NextAction') open['🔥NextAction'] = true;
+    })
+    .catch(function () { showError(null); })
+    .then(function () { busy = false; });
+}
+
+$('undoBtn').onclick = function () {
+  if (!lastMove || busy) return;
+  inboxLater = false;
+  moveTask(lastMove.t, lastMove.prev, true);
 };
 
 /* ===== 時間軸 ===== */
@@ -405,19 +509,26 @@ function mockCall(body) {
     if (1320 - cur >= 15) out.push([cur, 1320]);
     return out;
   }
-  var tasks = [
-    { id: 't1', name: '請求書を作る', due: '2026-12-18', biz: ['rondo'], imp: ['⭐️⭐️'], next: true },
-    { id: 't2', name: 'LP量産アプリの見出しを直す', due: '2026-12-17', biz: ['開発'], imp: ['⭐️'], next: true },
-    { id: 't3', name: '年賀状の住所を確かめる', due: '', biz: [], imp: [], next: false },
-    { id: 't4', name: '線名札の発注', due: '2026-12-20', biz: ['キムラ'], imp: ['⭐️⭐️⭐️'], next: false }
-  ];
+  var tasks = window.__mockTasks || (window.__mockTasks = [
+    { id: 't0', name: '週次ふりかえり', due: '', status: ['📍Pinned'] },
+    { id: 't1', name: '請求書を作る', due: '2026-12-18', status: ['🔥NextAction'] },
+    { id: 't2', name: 'LP量産アプリの見出しを直す', due: '2026-12-14', status: ['🔥NextAction'] },
+    { id: 't3', name: '年賀状の住所を確かめる', due: '', status: ['📥Inbox'] },
+    { id: 't4', name: '線名札の発注', due: '2026-12-20', status: ['📥Inbox'] },
+    { id: 't5', name: '銀行に電話', due: '2026-12-20', status: ['⏰Remind'] },
+    { id: 't6', name: '見積もりの返事', due: '', status: ['💬Waiting'] },
+    { id: 't7', name: 'Orbitの第3段階', due: '', status: ['🏁Project'] },
+    { id: 't8', name: '新しいスパイク', due: '', status: ['💭Wishlist'] },
+    { id: 't9', name: 'ステータスのないタスク', due: '', status: [] }
+  ]);
   return new Promise(function (ok) {
     setTimeout(function () {
       if (body.action === 'load') {
-        ok({ ok: true, test: true, target: '2026-12-17', label: '12/17（木）', holiday: '', nowMin: -1,
+        ok({ ok: true, test: true, target: '2026-12-17', today: '2026-12-16', label: '12/17（木）', holiday: '', nowMin: -1,
           work: [480, 1320], tasks: tasks, events: ev, gaps: gaps() });
         return;
       }
+      if (body.action === 'status') { ok({ ok: true }); return; }
       var t = tasks.filter(function (x) { return x.id === body.taskIds[0]; })[0];
       var hit = ev.filter(function (e) { return !e.allDay && !(e.mine && e.summary === '✏️ ' + t.name) && body.s < e.e && e.s < body.e; });
       var reasons = [];
