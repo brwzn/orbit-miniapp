@@ -303,8 +303,8 @@ function load() {
     $('stepTime').textContent = '2';
     $('stepTask').textContent = '3';
     renderAll();
-    if (inboxList.length) say('先にInboxを片づけよう！\nカードを押して、行き先のタグを選んでね！', 'notifying');
-    else if (res.gaps.length) say('Inboxは空っぽ！\nまず、タスクをこなす時間を決めよう！\nはじまりと、おわりをタップしてね！', 'happy');
+    if (inboxList.length) say('先にInboxを片付けよう！\nそれぞれタグを選んで！', 'notifying');
+    else if (res.gaps.length) say('今日はInboxは空だよ！\nスケジュールを埋めよう！', 'encourage');
     else scheduleSay();
   }).catch(function () { showError(null); });
 }
@@ -358,8 +358,8 @@ function taskRow(t, inInbox) {
     if (chosen[t.id]) delete chosen[t.id]; else chosen[t.id] = true;
     renderTasks(); showPanel();
     var n2 = chosenIds().length;
-    if (!pick && n2) say(n2 + '件選んでるよ！\nこなす時間も決めてね！', 'happy');
-    else if (pick && n2) say(hm(pick.s) + '-' + hm(pick.e) + ' に ' + n2 + '件だね！\nよければ「入れる」を押して！', 'happy');
+    if (!pick && n2) say(n2 + '件だね！\n時間も決めてね！', 'note');
+    else if (pick && n2) say(hm(pick.s) + '-' + hm(pick.e) + ' に ' + n2 + '件だね！\nこれでよければ「入れる」を押して！', 'note');
   };
   return b;
 }
@@ -397,8 +397,8 @@ function nextOpen(t) {
 
 function afterPick(t) {
   var left = leftCount();
-  if (left) say('「' + t.name + '」は ' + tagLabel(tagFor[t.id]) + dueSay(t) + ' だね！\nあと' + left + '件！', 'happy');
-  else say('全部決まった！\n「決定」でNotionに反映するよ！', 'notifying');
+  if (left) say('「' + t.name + '」は ' + tagLabel(tagFor[t.id]) + dueSay(t) + ' だね！\nあと' + left + '件！', 'note');
+  else say('全部決まった！\n「決定」でNotionに反映するよ！', 'tablet');
 }
 function dueSay(t) {
   if (!(t.id in dueFor)) return '';
@@ -415,7 +415,7 @@ function picker(t) {
       if (tag === DELETE) { delete dueFor[t.id]; nextOpen(t); }
       renderInbox();
       if (tag === DELETE) afterPick(t);
-      else say('「' + t.name + '」は ' + tagLabel(tag) + ' だね！\n期日も決める？ そのままでもいいよ！', 'asking');
+      else say('「' + t.name + '」は ' + tagLabel(tag) + ' だね！\n期日も決める？ そのままでもOK！', 'note');
     }));
   });
   if (tagFor[t.id] === DELETE) return w;
@@ -524,7 +524,7 @@ function sendTriage() {
   if (sending) return;
   sending = true; pickerFor = null;
   renderInbox();
-  say('Notionに反映してるよ...', 'thinking');
+  say('Notionに反映中...', 'bow');
   var items = inboxList.map(function (t) {
     var it = { taskId: t.id, status: tagFor[t.id] };
     if (tagFor[t.id] !== DELETE && t.id in dueFor) it.due = dueFor[t.id];
@@ -552,7 +552,7 @@ function sendTriage() {
       } else {
         inboxDone = true;
         inboxSummary = '✓ ' + okList.length + '件を反映' + (delCount ? '（削除' + delCount + '件）' : '');
-        say('Inboxを片づけたよ！\n次は時間を決めよう！', 'happy');
+        say('Inboxを片づけたよ！\n次は時間を決めよう！', 'encourage');
       }
     })
     .catch(function (res) {
@@ -675,15 +675,15 @@ function onSlot(ev) {
   if (tapState !== 1) {
     pick = { s: m, e: m + STEP };
     tapState = 1;
-    say('はじまりは' + hm(m) + 'だね！\n次は、おわりの時間をタップして！', 'happy');
+    say(hm(m) + '開始だね！\n次は、終了の時間も教えて！', 'note');
   } else if (m < pick.s) {
     pick.s = m; pick.e = m + STEP;
-    say('はじまりを' + hm(m) + 'にしたよ！\nおわりの時間をタップして！', 'happy');
+    say(hm(m) + '開始だね！\n次は、終了の時間も教えて！', 'note');
   } else {
     pick.e = m + STEP;
     tapState = 2;
     var n = chosenIds().length;
-    say(hm(pick.s) + '-' + hm(pick.e) + 'だね！' + (n ? '\n' + n + '件入れる？ よければ「入れる」を押して！' : '\n次は、この時間にやるタスクを選んで！'), 'asking');
+    say(hm(pick.s) + '-' + hm(pick.e) + 'だね！' + (n ? '\n' + n + '件入れる？ よければ「入れる」を押して！' : '\n次は、この時間にやるタスクを選んで！'), 'note');
   }
   showPanel();
 }
@@ -729,15 +729,15 @@ function goTo(id) {
 $('cancelBtn').onclick = function () {
   pick = null; tapState = 0;
   showPanel();
-  say('オッケー！\nほかの時間をタップしてもいいよ！', 'normal');
+  say('オッケー！\nほかの時間をタップしてもいいよ！', 'guide');
 };
 $('clearBtn').onclick = function () {
   chosen = {}; renderTasks(); showPanel();
-  say('選んだのを全部外したよ！', 'normal');
+  say('全部外したよ！', 'leisure');
 };
 $('toTimeBtn').onclick = function () {
   goTo('timeCard');
-  say('はじまりと、おわりをタップしてね！', 'normal');
+  say('開始と終了の時間を教えてね！', 'happy');
 };
 
 function put(force) {
@@ -746,17 +746,17 @@ function put(force) {
   if (!ids.length) {
     tapState = 2;
     goTo('taskCard');
-    say(hm(pick.s) + '-' + hm(pick.e) + 'にやるのはどれ？\nいくつ選んでもいいよ！', 'asking');
+    say(hm(pick.s) + '-' + hm(pick.e) + 'にやるのはどれ？\nいくつ選んでもいいよ！', 'note');
     return;
   }
   busy = true;
   $('putBtn').disabled = $('yesBtn').disabled = true;
-  say('カレンダーに入れてるよ...', 'thinking');
+  say('カレンダーに入力中...', 'bow');
   call({ action: 'put', target: data.target, taskIds: ids, s: pick.s, e: pick.e, force: !!force })
     .then(function (res) {
       if (!res.ok) { showError(res); showPanel(); return; }
       if (res.needConfirm) {
-        say(res.message, 'asking');
+        say(res.message, 'thinking');
         $('pickBox').classList.add('hide');
         $('confirmBox').classList.remove('hide');
         return;
@@ -765,7 +765,7 @@ function put(force) {
       data.events = res.events;
       data.gaps = res.gaps;
       pick = null; tapState = 0; chosen = {};
-      say(res.message + '\nほかの時間も決める？ 終わったら「完了」を押してね！', 'happy');
+      say(res.message + '\nほかの時間も決める？ 終わったら「完了」を押してね！', 'idea');
       renderTasks();
       showPanel();
       goTo('timeCard');
@@ -778,10 +778,10 @@ $('putBtn').onclick = function () { put(false); };
 $('yesBtn').onclick = function () { put(true); };
 $('noBtn').onclick = function () {
   showPanel();
-  say('オッケー、入れないでおくね！\n時間かタスクを選び直してね！', 'normal');
+  say('OK！\nやめておくね！', 'normal');
 };
 $('endBtn').onclick = function () {
-  say('今日もおつかれ！ 明日も軌道に乗せてこう！', 'goodnight');
+  say('今日もおつかれ！ 明日も軌道に乗せてこう！', 'encourage');
   setTimeout(function () { if (!MOCK && liff.isInClient && liff.isInClient()) liff.closeWindow(); }, 1500);
 };
 
