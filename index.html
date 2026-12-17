@@ -100,12 +100,11 @@
   .locknote { font-size: 12px; color: var(--sub); margin: -4px 0 8px; }
 
   /* 時間軸（S1 ミニマル） */
-  .tlhead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-height: 22px; }
-  .allday { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; }
-  .allday span { background: #FAEEDA; color: #633806; border-radius: 6px; padding: 3px 9px; font-size: 12px; line-height: 1.35; }
-  .tlhead { align-items: flex-start; }
-  .rangebtn { margin-left: auto; padding: 3px 10px; border-radius: 99px; font-size: 11px; color: var(--sub);
-    border: 1px solid var(--line); }
+  .tlhead { margin-bottom: 10px; }
+  .allday { display: flex; flex-direction: column; gap: 5px; }
+  .allday:empty { display: none; }
+  .allday span { display: block; text-align: center; background: #FAEEDA; color: #633806; border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.35; }
   .timeline { position: relative; margin-left: 38px; }
   .slot { display: block; width: 100%; height: 16px; border-top: 1px solid transparent; background: transparent; }
   .slot.hour { border-top-color: var(--line); }
@@ -115,20 +114,20 @@
     color: var(--sub); opacity: .8; transform: translateY(-6px); pointer-events: none; font-variant-numeric: tabular-nums; }
   .ev, .draft, .travel, .gapl { position: absolute; left: 6px; right: 2px; overflow: hidden; pointer-events: none;
     font-size: 11px; line-height: 1.35; }
-  .ev { background: #E6F1FB; color: #0C447C; border-left: 2px solid #378ADD; border-radius: 0 5px 5px 0; padding: 2px 8px; }
+  .ev { background: #E6F1FB; color: #0C447C; border-left: 2px solid #378ADD; border-radius: 0 5px 5px 0; padding: 0 8px;
+    display: flex; align-items: center; justify-content: center; text-align: center; }
   .ev.mine { background: #EEEDFE; color: #3C3489; border-left-color: #7F77DD; }
   .ev .tm { opacity: .75; }
   .travel { color: var(--sub); border-left: 2px dotted var(--line); padding: 0 8px; font-size: 10px; display: flex; align-items: center; }
   .draft { background: var(--purple); color: #fff; font-weight: 700; border-radius: 5px; padding: 2px 8px; }
-  .gapl { display: flex; align-items: flex-start; gap: 6px; color: #378ADD; font-size: 11px; padding: 0 2px; height: 16px; }
-  .gapl button { pointer-events: auto; padding: 0 8px; border-radius: 99px; border: 1px solid #85B7EB; color: #378ADD;
-    font-size: 10px; line-height: 14px; background: var(--card); }
+  .gapl { display: flex; align-items: center; justify-content: center; text-align: center; color: #378ADD; font-size: 11px;
+    border: 1.5px dashed #85B7EB; border-radius: 6px; }
   .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 10px; color: var(--sub); }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
   @media (prefers-color-scheme: dark) {
     .ev { background: #12304A; color: #B5D4F4; }
     .ev.mine { background: #2C2752; color: #CECBF6; }
-    .gapl, .gapl button { color: #85B7EB; }
+    .gapl { color: #85B7EB; border-color: #378ADD; }
     .allday span { background: #412402; color: #FAC775; }
   }
 
@@ -168,7 +167,7 @@
   <section id="timeCard" class="card">
     <h2><span class="step" id="stepTime">1</span>時間を決める<span id="date" class="date"></span></h2>
     <div class="locknote hide">Inboxを決定すると進めるよ</div>
-    <div class="tlhead"><div id="allday" class="allday"></div><button id="rangeBtn" class="rangebtn">前後も見る</button></div>
+    <div class="tlhead"><div id="allday" class="allday"></div></div>
     <div id="timeline" class="timeline"></div>
     <div class="legend"><span><i style="background:#E6F1FB;border-left:2px solid #378ADD"></i>予定</span><span><i style="background:#EEEDFE;border-left:2px solid #7F77DD"></i>Orbitが入れた</span><span><i style="background:var(--purple)"></i>選んでいる時間</span><span style="color:#378ADD">空き</span></div>
   </section>
@@ -222,7 +221,7 @@
 /* LIFF_ID と GAS_URL は config.js に置く（このファイルを差し替えても消えないように） */
 
 /* ===== 画面の決まり ===== */
-var VIEW_START = 6 * 60, VIEW_END = 24 * 60, STEP = 15, SLOT_PX = 16;
+var VIEW_START = 6 * 60, VIEW_END = 23 * 60, STEP = 15, SLOT_PX = 16;
 var MOCK = /[?&]mock=1/.test(location.search);
 
 var data = null, idToken = '', pick = null, tapState = 0, busy = false, placed = {}, chosen = {}, hadInbox = false;
@@ -505,9 +504,8 @@ function renderTasks() {
 }
 
 /* ===== 時間軸 ===== */
-var showAll = false;
-function vStart() { return showAll ? VIEW_START : data.work[0]; }
-function vEnd() { return showAll ? VIEW_END : data.work[1]; }
+function vStart() { return VIEW_START; }
+function vEnd() { return VIEW_END; }
 function y(min) { return (min - vStart()) / STEP * SLOT_PX; }
 function dur(min) {
   var h = Math.floor(min / 60), m = min % 60;
@@ -515,11 +513,6 @@ function dur(min) {
 }
 function range(s, e) { return hm(s) + ' – ' + hm(e); }
 
-$('rangeBtn').onclick = function () {
-  showAll = !showAll;
-  this.textContent = showAll ? '仕事の時間だけ' : '前後も見る';
-  renderTimeline();
-};
 
 function renderTimeline() {
   var tl = $('timeline');
@@ -543,6 +536,7 @@ function renderTimeline() {
       tl.appendChild(l);
     }
   }
+  data.gaps.forEach(addGap);
   var allday = [];
   data.events.forEach(function (e) {
     if (e.allDay) { allday.push(e.summary); return; }
@@ -554,7 +548,6 @@ function renderTimeline() {
   });
   var ad = $('allday'); ad.innerHTML = '';
   allday.forEach(function (name) { var c = document.createElement('span'); c.textContent = name; ad.appendChild(c); });
-  data.gaps.forEach(addGap);
   if (pick) {
     var d = place('draft', pick.s, pick.e);
     if (d) d.textContent = range(pick.s, pick.e) + '　' + dur(pick.e - pick.s);
@@ -575,11 +568,7 @@ function place(cls, s, e) {
 function addEvent(e) {
   var d = place('ev' + (e.mine ? ' mine' : ''), e.s, e.e);
   if (!d) return;
-  var title = e.summary + (e.location ? '（' + e.location + '）' : '');
-  var tall = (e.e - e.s) >= 30;
-  var t = document.createElement('div'); t.textContent = tall ? title : hm(e.s) + ' ' + title;
-  d.appendChild(t);
-  if (tall) { var r = document.createElement('div'); r.className = 'tm'; r.textContent = range(e.s, e.e); d.appendChild(r); }
+  d.textContent = e.summary + (e.location ? '（' + e.location + '）' : '');
 }
 
 function addTravel(s, e) {
@@ -592,19 +581,7 @@ function addGap(g) {
   if (data.nowMin >= 0) s = Math.max(s, Math.ceil(data.nowMin / STEP) * STEP);
   if (e - s < STEP) return;
   var d = place('gapl', s, e);
-  if (!d) return;
-  d.style.height = '16px';
-  var t = document.createElement('span'); t.textContent = '空き ' + dur(e - s);
-  var b = document.createElement('button'); b.textContent = '選ぶ';
-  b.onclick = function (ev) {
-    ev.stopPropagation();
-    if (busy || locked() || !$('confirmBox').classList.contains('hide')) return;
-    pick = { s: s, e: e }; tapState = 2;
-    var n = chosenIds().length;
-    say(range(s, e) + '（' + dur(e - s) + '）だね！' + (n ? '\n' + n + '件入れる？ よければ「入れる」を押して！' : '\n次は、この時間にやるタスクを選んで！\n−＋で15分ずつ縮められるよ！'), 'asking');
-    showPanel();
-  };
-  d.appendChild(t); d.appendChild(b);
+  if (d) d.textContent = '空き ' + dur(e - s);
 }
 
 function onSlot(ev) {
@@ -652,7 +629,6 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-adj]'), function (
     var p = b.dataset.adj.split(','), k = p[0], d = Number(p[1]);
     var v = pick[k] + d;
     if (k === 's' && (v < VIEW_START || v >= pick.e)) return;
-    if ((k === 's' && v < vStart()) || (k === 'e' && v > vEnd())) { showAll = true; $('rangeBtn').textContent = '仕事の時間だけ'; }
     if (k === 'e' && (v > VIEW_END || v <= pick.s)) return;
     if (k === 's' && data.nowMin >= 0 && v < data.nowMin) return;
     pick[k] = v;
