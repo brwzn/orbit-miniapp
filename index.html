@@ -76,16 +76,16 @@
     display: inline-grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; }
   .row.sel .ck { background: var(--purple); }
   .row.done .ck { border-color: var(--sub); background: var(--sub); }
-  .chip { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+  .chip { flex: none; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
     background: var(--purple); color: #fff; }
   .chip.del { background: #E0475B; }
-  .chip.none { background: transparent; border: 1.5px dashed var(--purple); color: var(--purple); }
-  .irow { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 12px; background: var(--card);
-    margin-top: 6px; font-size: 14px; line-height: 1.4; border: 2px solid transparent; }
+  .chip.none { background: var(--off); color: var(--sub); font-weight: 400; }
+  .irow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px 9px 12px;
+    border-radius: 12px; background: var(--card); margin-top: 6px; border: 2px solid transparent; }
   .irow.open { border-color: var(--purple); }
-  .irow .tp { display: flex; gap: 8px; }
-  .irow .nm { flex: 1; min-width: 0; }
-  .irow .du { flex: none; font-size: 12px; color: var(--sub); }
+  .irow .tx { flex: 1; min-width: 0; }
+  .irow .nm { display: block; font-size: 14px; line-height: 1.35; }
+  .irow .du { display: block; margin-top: 2px; font-size: 11px; color: var(--sub); }
   .irow .du.over { color: #E0475B; font-weight: 700; }
   .picker button.dl { border-color: #E0475B; color: #E0475B; }
   .picker button.on { background: var(--purple); color: #fff; }
@@ -360,14 +360,14 @@ function picker(t) {
 function inboxRow(t) {
   var b = document.createElement('button');
   b.className = 'irow' + (pickerFor === t.id ? ' open' : '');
-  var tp = document.createElement('div'); tp.className = 'tp';
+  var tx = document.createElement('span'); tx.className = 'tx';
   var n = document.createElement('span'); n.className = 'nm'; n.textContent = t.name;
-  var d = document.createElement('span'); var dt = dueText(t);
-  d.className = 'du' + (dt.over ? ' over' : ''); d.textContent = dt.text;
-  tp.appendChild(n); tp.appendChild(d); b.appendChild(tp);
+  var d = document.createElement('span');
+  d.className = 'du' + (t.due && t.due < data.today ? ' over' : ''); d.textContent = t.due ? md(t.due) : '期日なし';
+  tx.appendChild(n); tx.appendChild(d); b.appendChild(tx);
   var c = document.createElement('span'); var tag = tagFor[t.id];
   c.className = 'chip' + (!tag ? ' none' : tag === DELETE ? ' del' : '');
-  c.textContent = tag ? tagLabel(tag) : 'タグを選ぶ';
+  c.textContent = tag ? tagLabel(tag) : '未選択';
   b.appendChild(c);
   b.onclick = function () {
     if (sending) return;
