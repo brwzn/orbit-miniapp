@@ -33,10 +33,12 @@
   .face { flex: 0 0 64px; height: 64px; border-radius: 50%; background: var(--white);
     border: 3px solid var(--sky); overflow: hidden; }
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .bubble { position: relative; flex: 1; background: var(--card); border-radius: 18px 18px 18px 6px;
-    padding: 10px 14px; box-shadow: var(--shadow); font-size: 15px; line-height: 1.5; white-space: pre-line; }
-  .test { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 99px;
-    background: var(--pink); color: var(--navy); font-size: 11px; font-weight: 700; }
+  .bubble { position: relative; flex: 1; min-width: 0; height: 96px; overflow-y: auto; background: var(--card);
+    border-radius: 18px 18px 18px 6px; padding: 10px 14px 10px; box-shadow: var(--shadow);
+    font-size: 14px; line-height: 1.5; white-space: pre-line; }
+  .test { position: absolute; top: -6px; right: 10px; padding: 1px 8px; border-radius: 99px;
+    background: var(--pink); color: var(--navy); font-size: 10px; font-weight: 700; }
+  .talk { padding-top: 12px; }
 
   .card { background: var(--card); border-radius: 20px; padding: 14px; margin-top: 12px; box-shadow: var(--shadow); }
   .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
@@ -74,8 +76,8 @@
     display: inline-grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; }
   .row.sel .ck { background: var(--purple); }
   .row.done .ck { border-color: var(--sub); background: var(--sub); }
-  .undo { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 99px; font-size: 12px;
-    font-weight: 700; color: var(--purple); background: var(--purple-soft); }
+  .undo { position: absolute; right: 8px; bottom: 8px; padding: 4px 12px; border-radius: 99px; font-size: 12px;
+    font-weight: 700; color: #fff; background: var(--purple); }
 
   /* 時間軸 */
   .allday { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
@@ -118,7 +120,7 @@
 
 <div class="talk">
   <div class="face"><img id="face" src="img/orbit_normal.jpg" alt="Orbit"></div>
-  <div class="bubble"><span id="test" class="test hide">テスト中</span><div id="say">ちょっと待ってね...</div><button id="undoBtn" class="undo hide">戻す</button></div>
+  <div style="position:relative;flex:1;min-width:0;display:flex"><span id="test" class="test hide" style="z-index:2">テスト中</span><div class="bubble"><div id="say">ちょっと待ってね...</div></div><button id="undoBtn" class="undo hide">戻す</button></div>
 </div>
 
 <div id="main" class="hide">
@@ -364,32 +366,47 @@ function renderTasks() {
   if (!box.children.length) box.innerHTML = '<div class="empty">選べるタスクはないよ</div>';
 }
 
+/* 振り分けは、押したらすぐ画面を変え、Notionへの書き込みは裏で順番に送る。失敗したら元に戻す */
+var statusQueue = [], statusSending = false;
+
 function moveTask(t, statuses, isUndo) {
-  if (busy) return;
-  busy = true;
   var prev = t.status.slice();
-  say(isUndo ? '戻してるよ...' : 'Notionを書き換えてるよ...', 'thinking');
-  call({ action: 'status', taskId: t.id, statuses: statuses })
-    .then(function (res) {
-      if (!res.ok) { showError(res); return; }
-      t.status = statuses.slice();
-      pickerFor = null;
+  t.status = statuses.slice();
+  pickerFor = null;
+  if (statuses[0] === '🔥NextAction') openSec['🔥NextAction'] = true;
+  renderInbox(); renderTasks();
+  if (isUndo) {
+    lastMove = null;
+    say('「' + t.name + '」をInboxに戻したよ！', 'normal');
+  } else {
+    lastMove = { t: t, prev: prev };
+    var left = inboxTasks().length;
+    say('「' + t.name + '」→ ' + statuses[0] + ' にしたよ！\n' +
+      (left ? 'Inboxはあと' + left + '件！' : 'Inboxが空になった！ 次は時間を決めよう！'), left ? 'happy' : 'notifying');
+    $('undoBtn').classList.remove('hide');
+  }
+  statusQueue.push({ t: t, statuses: statuses.slice(), prev: prev });
+  sendStatus();
+}
+
+function sendStatus() {
+  if (statusSending || !statusQueue.length) return;
+  statusSending = true;
+  var job = statusQueue.shift();
+  call({ action: 'status', taskId: job.t.id, statuses: job.statuses })
+    .then(function (res) { if (!res.ok) throw res; })
+    .catch(function (res) {
+      job.t.status = job.prev;
+      if (lastMove && lastMove.t === job.t) lastMove = null;
       renderInbox(); renderTasks();
-      if (isUndo) { say('「' + t.name + '」をInboxに戻したよ！', 'normal'); lastMove = null; return; }
-      lastMove = { t: t, prev: prev };
-      if (statuses[0] === '🔥NextAction') openSec['🔥NextAction'] = true;
-      var left = inboxTasks().length;
-      say('「' + t.name + '」を ' + statuses[0] + ' にしたよ！' +
-        (left ? '\nInboxはあと' + left + '件！' : '\nInboxが空になった！ 次は明日の予定を組もう！\nはじまりと、おわりをタップしてね！'), left ? 'happy' : 'notifying');
-      $('undoBtn').classList.remove('hide');
-      renderTasks();
+      if (res && res.code === 'auth') showError(res);
+      else say('あれ...Notionに書けなかった...\n「' + job.t.name + '」は元に戻したよ。もう一回やってみて！', 'troubled');
     })
-    .catch(function () { showError(null); })
-    .then(function () { busy = false; });
+    .then(function () { statusSending = false; sendStatus(); });
 }
 
 $('undoBtn').onclick = function () {
-  if (!lastMove || busy) return;
+  if (!lastMove) return;
   inboxLater = false;
   moveTask(lastMove.t, lastMove.prev, true);
 };
@@ -597,7 +614,7 @@ function mockCall(body) {
           work: [480, 1320], tasks: tasks, events: ev, gaps: gaps() });
         return;
       }
-      if (body.action === 'status') { ok({ ok: true }); return; }
+      if (body.action === 'status') { ok(/[?&]mockfail=1/.test(location.search) ? { ok: false, code: 'error' } : { ok: true }); return; }
       var ts = tasks.filter(function (x) { return body.taskIds.indexOf(x.id) >= 0; });
       var t = ts.length === 1 ? ts[0] : { name: '__multi__' };
       var hit = ev.filter(function (e) { return !e.allDay && !(e.mine && e.summary === '✏️ ' + t.name) && body.s < e.e && e.s < body.e; });
