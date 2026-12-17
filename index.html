@@ -219,7 +219,7 @@
     <button id="yesBtn" class="btn main">このまま入れる</button>
   </div>
   <div id="endBox" class="row">
-    <button id="endBtn" class="btn sub">おわり</button>
+    <button id="endBtn" class="btn sub">完了</button>
   </div>
 </div>
 
@@ -689,7 +689,7 @@ function put(force) {
       data.events = res.events;
       data.gaps = res.gaps;
       pick = null; tapState = 0; chosen = {};
-      say(res.message + '\nほかの時間も決める？ 終わったら「おわり」を押してね！', 'happy');
+      say(res.message + '\nほかの時間も決める？ 終わったら「完了」を押してね！', 'happy');
       renderTasks();
       showPanel();
       goTo('timeCard');
