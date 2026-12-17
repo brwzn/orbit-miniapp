@@ -8,17 +8,28 @@
 <title>Orbit 予定づくり</title>
 <style>
   :root {
-    --sky: #B8E2F7; --navy: #182238; --cyan: #8DE5FF; --pink: #FFB6CD; --white: #FFFFFF;
-    --purple: #8B7FD6; --purple-soft: #ECE9FB;
-    --bg: #F6F8FD; --card: #FFFFFF; --text: #182238; --sub: #5C6680; --line: #E3E8F2;
-    --event: #DDE3EF; --event-text: #2B3550; --mine: #D9D3F7; --gap: #E9F7FE; --off: #F0F1F5;
-    --shadow: 0 4px 16px rgba(24, 34, 56, .08);
+    /* 配色（2026-12-17決定）主役 紫／サブ ネイビー・水色・グレー／アクセント 黄・ピンク／注意 赤 */
+    --purple: #8B7FD6; --purple-soft: #ECE9FB; --purple-ink: #3C3489;
+    --navy: #182238; --sky: #B8E2F7; --white: #FFFFFF;
+    --bg: #F6F7FB; --card: #FFFFFF; --text: #182238; --sub: #6B7285; --line: #E4E6EE; --off: #EDEEF2;
+    --ev-bg: #E5F4FC; --ev-text: #182238; --ev-edge: #B8E2F7;
+    --mine-bg: #ECE9FB; --mine-text: #3C3489;
+    --gap-edge: #B8E2F7; --gap-text: #4E8FB0;
+    --yellow-bg: #FDF0C9; --yellow-text: #6B4E00;
+    --pink: #FFB6CD; --pink-text: #7A2945; --over: #D9577E;
+    --red: #E0475B;
+    --shadow: 0 4px 16px rgba(24, 34, 56, .06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #10172A; --card: #182238; --text: #EEF3FB; --sub: #9AA6C2; --line: #2A3552;
-      --event: #2B3756; --event-text: #DDE5F5; --mine: #3D3570; --gap: #16324A; --off: #141C31;
-      --purple-soft: #2C2752; --shadow: 0 4px 16px rgba(0, 0, 0, .3);
+      --bg: #10172A; --card: #182238; --text: #EEF3FB; --sub: #9AA6C2; --line: #2A3552; --off: #2A3350;
+      --purple-soft: #2C2752; --purple-ink: #DCD8FA;
+      --ev-bg: #1D3A50; --ev-text: #DDF1FB;
+      --mine-bg: #2C2752; --mine-text: #DCD8FA;
+      --gap-edge: #5E9AB8; --gap-text: #B8E2F7;
+      --yellow-bg: #4A3A0A; --yellow-text: #FDE08A;
+      --over: #FFB6CD;
+      --shadow: 0 4px 16px rgba(0, 0, 0, .3);
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,18 +38,18 @@
   body { padding: 12px 12px calc(150px + env(safe-area-inset-bottom)); }
   button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
 
-  /* Orbitの吹き出し */
-  .talk { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: flex-end;
-    padding: 8px 0 10px; background: var(--bg); }
-  .face { flex: 0 0 64px; height: 64px; border-radius: 50%; background: var(--white);
-    border: 3px solid var(--sky); overflow: hidden; }
+  /* Orbitの声（B3 薄い紫の帯） */
+  .talk { position: sticky; top: 0; z-index: 5; padding: 10px 0 8px; background: var(--bg); }
+  .band { position: relative; height: 88px; padding: 0 14px 0 84px; display: flex; align-items: center;
+    background: var(--purple-soft); border-radius: 18px; }
+  .face { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 60px; height: 60px;
+    border-radius: 50%; background: var(--white); border: 3px solid var(--card); overflow: hidden;
+    box-shadow: 0 0 0 2px var(--sky); }
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .bubble { position: relative; flex: 1; min-width: 0; height: 96px; overflow-y: auto; background: var(--card);
-    border-radius: 18px 18px 18px 6px; padding: 10px 14px 10px; box-shadow: var(--shadow);
+  .bubble { flex: 1; min-width: 0; max-height: 80px; overflow-y: auto; color: var(--purple-ink);
     font-size: 14px; line-height: 1.5; white-space: pre-line; }
-  .test { position: absolute; top: -6px; right: 10px; padding: 1px 8px; border-radius: 99px;
-    background: var(--pink); color: var(--navy); font-size: 10px; font-weight: 700; }
-  .talk { padding-top: 12px; }
+  .test { position: absolute; top: -7px; right: 12px; padding: 1px 8px; border-radius: 99px;
+    background: var(--pink); color: var(--pink-text); font-size: 10px; font-weight: 700; }
 
   .card { background: var(--card); border-radius: 20px; padding: 14px; margin-top: 12px; box-shadow: var(--shadow); }
   .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
@@ -60,7 +71,7 @@
     text-align: left; font-size: 14px; line-height: 1.4; border: 2px solid transparent; }
   .row .nm { flex: 1; min-width: 0; }
   .row .du { flex: none; font-size: 12px; color: var(--sub); }
-  .row .du.over { color: #E0475B; font-weight: 700; }
+  .row .du.over { color: var(--over); font-weight: 700; }
   .row.sel { border-color: var(--purple); background: var(--card); box-shadow: 0 0 0 3px rgba(139,127,214,.2); }
   .row.done .nm { opacity: .55; }
   .sec.inbox .row { background: var(--card); margin-top: 6px; }
@@ -71,14 +82,14 @@
     color: var(--sub); text-decoration: underline; }
   .boxline { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 2px; font-size: 14px;
     color: var(--sub); text-align: left; }
-  .boxline.okc { color: #2E9E6A; font-weight: 700; }
+  .boxline.okc { color: var(--purple); font-weight: 700; }
   .ck { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--purple);
     display: inline-grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; }
   .row.sel .ck { background: var(--purple); }
   .row.done .ck { border-color: var(--sub); background: var(--sub); }
   .chip { flex: none; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
     background: var(--purple); color: #fff; }
-  .chip.del { background: #E0475B; }
+  .chip.del { background: var(--red); }
   .chip.none { background: var(--off); color: var(--sub); font-weight: 400; }
   .irow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px 9px 12px;
     border-radius: 12px; background: var(--card); margin-top: 6px; border: 2px solid transparent; }
@@ -86,14 +97,14 @@
   .irow .tx { flex: 1; min-width: 0; }
   .irow .nm { display: block; font-size: 14px; line-height: 1.35; }
   .irow .du { display: block; margin-top: 2px; font-size: 11px; color: var(--sub); }
-  .irow .du.over { color: #E0475B; font-weight: 700; }
-  .picker button.dl { border-color: #E0475B; color: #E0475B; }
+  .irow .du.over { color: var(--over); font-weight: 700; }
+  .picker button.dl { border-color: var(--red); color: var(--red); }
   .picker button.on { background: var(--purple); color: #fff; }
-  .picker button.dl.on { background: #E0475B; color: #fff; }
+  .picker button.dl.on { background: var(--red); color: #fff; }
   .decide { display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 99px; font-weight: 700; font-size: 15px;
     background: var(--purple); color: #fff; }
   .decide:disabled { background: var(--off); color: var(--sub); opacity: 1; }
-  .confirm { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--card); border: 2px solid #E0475B; font-size: 13px; }
+  .confirm { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--card); border: 2px solid var(--red); font-size: 13px; }
   .confirm .row2 { display: flex; gap: 8px; margin-top: 10px; }
   .card.locked > *:not(h2):not(.locknote) { opacity: .35; pointer-events: none; }
   .card.locked h2 { opacity: .45; }
@@ -103,7 +114,7 @@
   .tlhead { margin-bottom: 10px; }
   .allday { display: flex; flex-direction: column; gap: 5px; }
   .allday:empty { display: none; }
-  .allday span { display: block; text-align: center; background: #FAEEDA; color: #633806; border-radius: 8px;
+  .allday span { display: block; text-align: center; background: var(--yellow-bg); color: var(--yellow-text); border-radius: 8px;
     padding: 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.35; }
   .timeline { position: relative; margin-left: 38px; }
   .slot { display: block; width: 100%; height: 16px; border-top: 1px solid transparent; background: transparent; }
@@ -114,22 +125,16 @@
     color: var(--sub); opacity: .8; transform: translateY(-6px); pointer-events: none; font-variant-numeric: tabular-nums; }
   .ev, .draft, .travel, .gapl { position: absolute; left: 6px; right: 2px; overflow: hidden; pointer-events: none;
     font-size: 11px; line-height: 1.35; }
-  .ev { background: #E6F1FB; color: #0C447C; border-left: 2px solid #378ADD; border-radius: 0 5px 5px 0; padding: 0 8px;
+  .ev { background: var(--ev-bg); color: var(--ev-text); border-left: 2px solid var(--ev-edge); border-radius: 0 5px 5px 0; padding: 0 8px;
     display: flex; align-items: center; justify-content: center; text-align: center; }
-  .ev.mine { background: #EEEDFE; color: #3C3489; border-left-color: #7F77DD; }
+  .ev.mine { background: var(--mine-bg); color: var(--mine-text); border-left-color: var(--purple); }
   .ev .tm { opacity: .75; }
   .travel { color: var(--sub); border-left: 2px dotted var(--line); padding: 0 8px; font-size: 10px; display: flex; align-items: center; }
   .draft { background: var(--purple); color: #fff; font-weight: 700; border-radius: 5px; padding: 2px 8px; }
-  .gapl { display: flex; align-items: center; justify-content: center; text-align: center; color: #378ADD; font-size: 11px;
-    border: 1.5px dashed #85B7EB; border-radius: 6px; }
+  .gapl { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--gap-text); font-size: 11px;
+    border: 1.5px dashed var(--gap-edge); border-radius: 6px; }
   .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 10px; color: var(--sub); }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-  @media (prefers-color-scheme: dark) {
-    .ev { background: #12304A; color: #B5D4F4; }
-    .ev.mine { background: #2C2752; color: #CECBF6; }
-    .gapl { color: #85B7EB; border-color: #378ADD; }
-    .allday span { background: #412402; color: #FAC775; }
-  }
 
   /* 下の操作パネル */
   .panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card);
@@ -146,7 +151,7 @@
   .row { display: flex; gap: 8px; }
   .btn { flex: 1; padding: 13px; border-radius: 99px; font-weight: 700; font-size: 15px; }
   .btn.main { background: var(--purple); color: #fff; }
-  .btn.sub { background: var(--purple-soft); color: var(--purple); }
+  .btn.sub { background: var(--off); color: var(--text); }
   .btn:disabled { opacity: .5; }
   .hide { display: none !important; }
 </style>
@@ -154,8 +159,11 @@
 <body>
 
 <div class="talk">
-  <div class="face"><img id="face" src="img/orbit_normal.jpg" alt="Orbit"></div>
-  <div style="position:relative;flex:1;min-width:0;display:flex"><span id="test" class="test hide" style="z-index:2">テスト中</span><div class="bubble"><div id="say">ちょっと待ってね...</div></div></div>
+  <div class="band">
+    <div class="face"><img id="face" src="img/orbit_normal.jpg" alt="Orbit"></div>
+    <div class="bubble"><div id="say">ちょっと待ってね...</div></div>
+    <span id="test" class="test hide">テスト中</span>
+  </div>
 </div>
 
 <div id="main" class="hide">
@@ -169,7 +177,7 @@
     <div class="locknote hide">Inboxを決定すると進めるよ</div>
     <div class="tlhead"><div id="allday" class="allday"></div></div>
     <div id="timeline" class="timeline"></div>
-    <div class="legend"><span><i style="background:#E6F1FB;border-left:2px solid #378ADD"></i>予定</span><span><i style="background:#EEEDFE;border-left:2px solid #7F77DD"></i>Orbitが入れた</span><span><i style="background:var(--purple)"></i>選んでいる時間</span><span style="color:#378ADD">空き</span></div>
+    <div class="legend"><span><i style="background:var(--ev-bg);border-left:2px solid var(--ev-edge)"></i>予定</span><span><i style="background:var(--mine-bg);border-left:2px solid var(--purple)"></i>Orbitが入れた</span><span><i style="background:var(--purple)"></i>選んでいる時間</span><span><i style="border:1.5px dashed var(--gap-edge)"></i>空き</span></div>
   </section>
 
   <section id="taskCard" class="card">
@@ -581,7 +589,7 @@ function addGap(g) {
   if (data.nowMin >= 0) s = Math.max(s, Math.ceil(data.nowMin / STEP) * STEP);
   if (e - s < STEP) return;
   var d = place('gapl', s, e);
-  if (d) d.textContent = '空き ' + dur(e - s);
+  if (d && !(pick && pick.s < e && s < pick.e)) d.textContent = '空き ' + dur(e - s);
 }
 
 function onSlot(ev) {
